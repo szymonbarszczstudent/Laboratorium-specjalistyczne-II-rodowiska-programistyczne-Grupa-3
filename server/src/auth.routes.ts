@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { Op, UniqueConstraintError } from "sequelize";
 import jwt from "jsonwebtoken";
+import { Op } from "sequelize";
 import { z } from "zod";
 import { config } from "./config";
 import { User } from "./User";
-import { hashPassword, verifyPassword, newResetToken, hashResetToken } from "./security";
+import { hashPassword, newResetToken, hashResetToken } from "./security";
 import { sendResetEmail, getLocalResetToken, clearLocalResetToken } from "./email";
+import { loginUser, registerUser } from "./controllers/auth.controller";
 
 export const authRouter = Router();
 
@@ -14,49 +15,14 @@ const password = z.string().min(8).refine(
   (value) => Buffer.byteLength(value, "utf8") <= 72,
   "Hasło może mieć maksymalnie 72 bajty w UTF-8",
 );
-const credentials = z.object({ email, password });
 
 // Rejestracja
 // POST /api/auth/register { email, password }
-authRouter.post("/register", async (req, res) => {
-  const input = credentials.safeParse(req.body);
-  if (!input.success) { res.status(400).json({ error: "Niepoprawne dane" }); return; }
-
-  try {
-    const user = await User.create({
-      email: input.data.email,
-      passwordHash: await hashPassword(input.data.password),
-      resetTokenHash: null,
-      resetTokenExpiresAt: null,
-    });
-    res.status(201).json({ id: user.id, email: user.email });
-  } catch (error) {
-    if (error instanceof UniqueConstraintError) {
-      res.status(409).json({ error: "Email jest już zajęty" });
-      return;
-    }
-    throw error;
-  }
-});
+authRouter.post("/register", registerUser);
 
 // Logowanie i wydanie JWT
 // POST /api/auth/login { email, password }
-authRouter.post("/login", async (req, res) => {
-  const input = credentials.safeParse(req.body);
-  if (!input.success) { res.status(400).json({ error: "Niepoprawne dane" }); return; }
-
-  const user = await User.findOne({ where: { email: input.data.email } });
-  if (!user || !(await verifyPassword(input.data.password, user.passwordHash))) {
-    res.status(401).json({ error: "Nieprawidłowy email lub hasło" });
-    return;
-  }
-
-  const token = jwt.sign(
-    { sub: String(user.id) }, config.jwtSecret,
-    { algorithm: "HS256", expiresIn: "1h" },
-  );
-  res.json({ token });
-});
+authRouter.post("/login", loginUser);
 
 // Endpoint chroniony tokenem JWT
 // GET /api/auth/me (Authorization: Bearer <JWT>)
