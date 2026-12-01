@@ -568,6 +568,23 @@
   color: #9d3d35;
 }
 
+.blog-footer {
+  border-top: 1px solid #dfe1da;
+  background: #eff1ea;
+  color: #666d63;
+  padding: 24px 32px;
+  text-align: center;
+}
+
+.blog-footer p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.blog-footer strong {
+  color: #244a38;
+}
+
 @media (max-width: 900px) {
   .posts-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
