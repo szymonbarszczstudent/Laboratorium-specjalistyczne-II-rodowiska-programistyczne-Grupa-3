@@ -5,9 +5,10 @@ const API_URL = '/api/auth/login'
 
 type LoginFormProps = {
   onSwitchToRegister: () => void
+  onLoginSuccess: () => void
 }
 
-export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
+export function LoginForm({ onSwitchToRegister, onLoginSuccess }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -35,6 +36,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
 
       localStorage.setItem('authToken', data.token)
       setSuccess(true)
+      window.setTimeout(onLoginSuccess, 500)
       setPassword('')
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Wystąpił nieoczekiwany błąd')
