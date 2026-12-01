@@ -19,7 +19,40 @@ export function HomePage({ onOpenLogin, onOpenRegister }: HomePageProps) {
   const [sort, setSort] = useState<'date' | 'author'>('date')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
   const isLoggedIn = Boolean(localStorage.getItem('authToken'))
+
+  useEffect(() => {
+    const token = localStorage.getItem('authToken')
+    if (!token) {
+      setCurrentUser(null)
+      return
+    }
+
+    let active = true
+
+    async function loadCurrentUser() {
+      try {
+        const response = await fetch('/api/auth/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+
+        if (!response.ok) {
+          localStorage.removeItem('authToken')
+          if (active) setCurrentUser(null)
+          return
+        }
+
+        const data = await response.json()
+        if (active) setCurrentUser(data)
+      } catch {
+        if (active) setCurrentUser(null)
+      }
+    }
+
+    loadCurrentUser()
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -109,6 +142,14 @@ export function HomePage({ onOpenLogin, onOpenRegister }: HomePageProps) {
           </div>
         )}
       </section>
+
+      <footer className="blog-footer">
+        {currentUser ? (
+          <p>Jesteś zalogowany jako: <strong>{currentUser.email}</strong></p>
+        ) : (
+          <p>Nie jesteś zalogowany.</p>
+        )}
+      </footer>
     </main>
   )
 }
