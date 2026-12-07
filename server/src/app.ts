@@ -1,6 +1,8 @@
 import express from "express";
 import { authRouter } from "./auth.routes";
 import { postsRouter } from "./posts.routes";
+import { quotesRouter } from "./quotes.routes";
+import { usersRouter } from "./users.routes";
 import { sequelize } from "./db";
 
 export const app = express();
@@ -17,6 +19,8 @@ app.get("/health/db", async (_req, res) => {
 });
 app.use("/api/auth", authRouter);
 app.use("/api/posts", postsRouter);
+app.use("/api/quotes", quotesRouter);
+app.use("/api/users", usersRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("Błąd serwera:", err);

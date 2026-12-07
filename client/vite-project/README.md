@@ -30,3 +30,26 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+
+Terminal 1, serwer:
+
+
+cd server
+npm ci
+Copy-Item .env.example .env   # tylko jeśli nie ma jeszcze pliku .env
+# wpisać w .env własny JWT_SECRET
+npm run dev
+
+
+Terminal 2, klient:
+
+cd client\vite-project
+npm ci
+npm run dev
+
+
+Sekret do JWT_SECRET wygeneruje poleceniem:
+
+
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"

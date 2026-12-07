@@ -2,6 +2,8 @@ import { config } from "./config";
 import { app } from "./app";
 import { sequelize } from "./db";
 import "./User";
+import "./Quote";
+import { addMissingUserColumns } from "./migrate";
 import { Post } from "./Post";
 
 async function main() {
@@ -11,6 +13,7 @@ async function main() {
 
   await sequelize.authenticate();
   await sequelize.sync();
+  await addMissingUserColumns();
 
   if (await Post.count() === 0) {
     await Post.bulkCreate([

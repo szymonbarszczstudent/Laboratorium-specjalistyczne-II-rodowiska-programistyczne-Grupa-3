@@ -12,6 +12,8 @@ export class User extends Model<
   declare passwordHash: string;
   declare resetTokenHash: string | null;
   declare resetTokenExpiresAt: Date | null;
+  declare displayName: CreationOptional<string | null>;
+  declare avatar: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -22,6 +24,8 @@ User.init({
   passwordHash: { type: DataTypes.STRING(255), allowNull: false },
   resetTokenHash: { type: DataTypes.STRING(64), allowNull: true },
   resetTokenExpiresAt: { type: DataTypes.DATE, allowNull: true },
+  displayName: { type: DataTypes.STRING(40), allowNull: true },
+  avatar: { type: DataTypes.TEXT, allowNull: true },
   createdAt: DataTypes.DATE,
   updatedAt: DataTypes.DATE,
 }, {

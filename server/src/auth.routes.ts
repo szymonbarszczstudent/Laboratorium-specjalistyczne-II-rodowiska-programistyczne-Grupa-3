@@ -1,7 +1,7 @@
 import { Router } from "express";
-import jwt from "jsonwebtoken";
 import { Op } from "sequelize";
 import { z } from "zod";
+import { requireAuth, toProfile } from "./auth.middleware";
 import { config } from "./config";
 import { User } from "./User";
 import { hashPassword, newResetToken, hashResetToken } from "./security";
@@ -26,28 +26,8 @@ authRouter.post("/login", loginUser);
 
 // Endpoint chroniony tokenem JWT
 // GET /api/auth/me (Authorization: Bearer <JWT>)
-authRouter.get("/me", async (req, res) => {
-  const header = req.headers.authorization ?? "";
-  if (!header.startsWith("Bearer ")) { res.sendStatus(401); return; }
-
-  try {
-    const decoded = jwt.verify(header.slice(7), config.jwtSecret, {
-      algorithms: ["HS256"],
-    });
-    if (typeof decoded === "string" || typeof decoded.sub !== "string") {
-      res.sendStatus(401); return;
-    }
-    const userId = Number(decoded.sub);
-    if (!Number.isSafeInteger(userId) || userId < 1) {
-      res.sendStatus(401); return;
-    }
-
-    const user = await User.findByPk(userId);
-    if (!user) { res.sendStatus(401); return; }
-    res.json({ id: user.id, email: user.email });
-  } catch {
-    res.sendStatus(401);
-  }
+authRouter.get("/me", requireAuth, (_req, res) => {
+  res.json(toProfile(res.locals.user));
 });
 
 // Żądanie resetu: zawsze taka sama odpowiedź (bez ujawniania istnienia konta).

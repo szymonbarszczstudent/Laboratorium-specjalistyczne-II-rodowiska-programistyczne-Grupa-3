@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { api } from '../api'
+import type { Quote } from '../api'
+import { QuoteList } from './QuoteList'
 
 type Post = {
   id: number
@@ -9,48 +12,19 @@ type Post = {
   createdAt: string
 }
 
-type HomePageProps = {
-  onOpenLogin: () => void
-  onOpenRegister: () => void
-}
-
-export function HomePage({ onOpenLogin, onOpenRegister }: HomePageProps) {
+export function HomePage() {
   const [posts, setPosts] = useState<Post[]>([])
   const [sort, setSort] = useState<'date' | 'author'>('date')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
-  const isLoggedIn = Boolean(localStorage.getItem('authToken'))
+  const [quotes, setQuotes] = useState<Quote[]>([])
 
   useEffect(() => {
-    const token = localStorage.getItem('authToken')
-    if (!token) {
-      setCurrentUser(null)
-      return
-    }
-
     let active = true
-
-    async function loadCurrentUser() {
-      try {
-        const response = await fetch('/api/auth/me', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        if (!response.ok) {
-          localStorage.removeItem('authToken')
-          if (active) setCurrentUser(null)
-          return
-        }
-
-        const data = await response.json()
-        if (active) setCurrentUser(data)
-      } catch {
-        if (active) setCurrentUser(null)
-      }
-    }
-
-    loadCurrentUser()
+    // Gdy cytatów nie da się pobrać, sekcja po prostu się nie pojawia
+    api<Quote[]>('/quotes')
+      .then((data) => { if (active) setQuotes(data) })
+      .catch(() => {})
     return () => { active = false }
   }, [])
 
@@ -79,30 +53,8 @@ export function HomePage({ onOpenLogin, onOpenRegister }: HomePageProps) {
     return () => { active = false }
   }, [sort])
 
-  function logout() {
-    localStorage.removeItem('authToken')
-    window.location.reload()
-  }
-
   return (
-    <main className="home-page">
-      <nav className="blog-nav" aria-label="Główna nawigacja">
-        <button className="blog-logo" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          Blog
-        </button>
-
-        <div className="blog-nav-actions">
-          {isLoggedIn ? (
-            <button className="nav-button nav-button-light" type="button" onClick={logout}>Wyloguj</button>
-          ) : (
-            <>
-              <button className="nav-button nav-button-light" type="button" onClick={onOpenLogin}>Zaloguj</button>
-              <button className="nav-button nav-button-primary" type="button" onClick={onOpenRegister}>Zarejestruj się</button>
-            </>
-          )}
-        </div>
-      </nav>
-
+    <div>
       <header className="blog-hero">
         <p className="blog-eyebrow">Wiedza · Inspiracje · Historie</p>
         <h1>Wszystko, co warto przeczytać</h1>
@@ -143,13 +95,14 @@ export function HomePage({ onOpenLogin, onOpenRegister }: HomePageProps) {
         )}
       </section>
 
-      <footer className="blog-footer">
-        {currentUser ? (
-          <p>Jesteś zalogowany jako: <strong>{currentUser.email}</strong></p>
-        ) : (
-          <p>Nie jesteś zalogowany.</p>
-        )}
-      </footer>
-    </main>
+      {quotes.length > 0 && (
+        <section className="quotes-section" aria-label="Cytaty czytelników">
+          <div className="posts-toolbar">
+            <h2>Cytaty czytelników</h2>
+          </div>
+          <QuoteList quotes={quotes} />
+        </section>
+      )}
+    </div>
   )
 }

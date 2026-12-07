@@ -1,0 +1,35 @@
+import type { NextFunction, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import { config } from "./config";
+import { User } from "./User";
+
+// Wpuszcza tylko żądania z ważnym JWT; konto trafia do res.locals.user
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const header = req.headers.authorization ?? "";
+  if (!header.startsWith("Bearer ")) { res.sendStatus(401); return; }
+
+  let userId: number;
+  try {
+    const decoded = jwt.verify(header.slice(7), config.jwtSecret, { algorithms: ["HS256"] });
+    userId = typeof decoded === "string" ? NaN : Number(decoded.sub);
+  } catch {
+    res.sendStatus(401); return;
+  }
+  if (!Number.isSafeInteger(userId) || userId < 1) { res.sendStatus(401); return; }
+
+  const user = await User.findByPk(userId);
+  if (!user) { res.sendStatus(401); return; }
+
+  res.locals.user = user;
+  next();
+}
+
+export function toProfile(user: User) {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName ?? null,
+    avatar: user.avatar ?? null,
+    createdAt: user.createdAt,
+  };
+}
