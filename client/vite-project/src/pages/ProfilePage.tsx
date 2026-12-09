@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, errorMessage, ownName } from '../api'
-import type { Profile, Quote } from '../api'
+import type { Profile, PublicProfile, Quote } from '../api'
 import { Avatar } from '../components/Avatar'
 import { QuoteList } from '../components/QuoteList'
 
@@ -10,6 +10,7 @@ const MAX_LENGTH = 300
 
 export function ProfilePage({ user }: { user: Profile }) {
   const [quotes, setQuotes] = useState<Quote[] | null>(null)
+  const [posts, setPosts] = useState<PublicProfile['posts'] | null>(null)
   const [content, setContent] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -21,6 +22,25 @@ export function ProfilePage({ user }: { user: Profile }) {
       .catch((requestError) => { if (active) setError(errorMessage(requestError)) })
     return () => { active = false }
   }, [user.displayName, user.avatar])
+
+  useEffect(() => {
+    let active = true
+    api<PublicProfile>(`/users/${user.id}`)
+      .then((data) => { if (active) setPosts(data.posts) })
+      .catch((requestError) => { if (active) setError(errorMessage(requestError)) })
+    return () => { active = false }
+  }, [user.id])
+
+  async function deletePost(id: number) {
+    if (!window.confirm('Usunąć ten wpis? Tej operacji nie można cofnąć.')) return
+    setError('')
+    try {
+      await api(`/posts/${id}`, 'DELETE')
+      setPosts((current) => (current ?? []).filter((post) => post.id !== id))
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    }
+  }
 
   async function addQuote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,6 +76,7 @@ export function ProfilePage({ user }: { user: Profile }) {
           <h1>{ownName(user)}</h1>
           <p>
             Na blogu od {new Date(user.createdAt).toLocaleDateString('pl-PL')}
+            {posts && <> · Wpisy: {posts.length}</>}
             {quotes && <> · Cytaty: {quotes.length}</>}
           </p>
           {!user.displayName && (
@@ -63,6 +84,30 @@ export function ProfilePage({ user }: { user: Profile }) {
           )}
         </div>
         <Link className="nav-button nav-button-light" to="/ustawienia">Ustawienia</Link>
+      </section>
+
+      <section>
+        <div className="posts-toolbar-actions">
+          <h2>Twoje wpisy</h2>
+          <Link className="nav-button nav-button-primary" to="/nowy-wpis">Dodaj wpis</Link>
+        </div>
+        {posts === null && !error && <p className="posts-state">Ładowanie…</p>}
+        {posts?.length === 0 && <p className="posts-state">Nie masz jeszcze żadnych wpisów.</p>}
+        <ul className="user-posts">
+          {posts?.map((post) => (
+            <li key={post.id}>
+              <Link className="user-post-title" to={`/wpis/${post.id}`}>{post.title}</Link>
+              <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString('pl-PL')}</time>
+              {post.canEdit && (
+                <span className="user-post-actions">
+                  <Link className="text-button" to={`/wpis/${post.id}/edytuj`}>Edytuj</Link>
+                  <button className="text-button" type="button" onClick={() => deletePost(post.id)}>Usuń</button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="char-count">Wpis można edytować i usunąć przez 24 godziny od publikacji.</p>
       </section>
 
       <section className="panel">

@@ -24,6 +24,19 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+// Jak requireAuth, ale brak lub zły token nie blokuje żądania (res.locals.user zostaje puste)
+export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const header = req.headers.authorization ?? "";
+  if (header.startsWith("Bearer ")) {
+    try {
+      const decoded = jwt.verify(header.slice(7), config.jwtSecret, { algorithms: ["HS256"] });
+      const userId = typeof decoded === "string" ? NaN : Number(decoded.sub);
+      if (Number.isSafeInteger(userId) && userId > 0) res.locals.user = await User.findByPk(userId) ?? undefined;
+    } catch { /* token nieważny — traktujemy jak gościa */ }
+  }
+  next();
+}
+
 export function toProfile(user: User) {
   return {
     id: user.id,

@@ -8,7 +8,10 @@ import { HomePage } from './components/HomePage'
 import { LoginForm } from './components/LoginForm'
 import { Modal } from './components/Modal'
 import { RegisterForm } from './components/RegisterForm'
+import { NewPostPage } from './pages/NewPostPage'
+import { PostPage } from './pages/PostPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { UserPage } from './pages/UserPage'
 import { SettingsPage } from './pages/SettingsPage'
 
 function App() {
@@ -61,8 +64,12 @@ function App() {
       />
 
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomePage isLoggedIn={isLoggedIn} onRequireLogin={() => setDialog('login')} />} />
         <Route path="/profil" element={accountPage((profile) => <ProfilePage user={profile} />)} />
+        <Route path="/nowy-wpis" element={accountPage(() => <NewPostPage />)} />
+        <Route path="/wpis/:id/edytuj" element={accountPage(() => <NewPostPage />)} />
+        <Route path="/wpis/:id" element={<PostPage isLoggedIn={isLoggedIn} onRequireLogin={() => setDialog('login')} />} />
+        <Route path="/uzytkownik/:id" element={<UserPage currentUser={user} />} />
         <Route path="/ustawienia" element={accountPage((profile) => <SettingsPage user={profile} onUserChange={setUser} />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

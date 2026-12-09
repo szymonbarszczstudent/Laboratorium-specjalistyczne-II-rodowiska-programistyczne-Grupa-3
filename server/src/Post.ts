@@ -14,8 +14,10 @@ export class Post extends Model<
   declare id: CreationOptional<number>;
   declare title: string;
   declare excerpt: string;
+  declare content: CreationOptional<string>;
   declare imageUrl: string;
   declare author: string;
+  declare userId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -24,8 +26,10 @@ Post.init({
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
   title: { type: DataTypes.STRING(160), allowNull: false },
   excerpt: { type: DataTypes.STRING(500), allowNull: false },
-  imageUrl: { type: DataTypes.STRING(1000), allowNull: false },
+  content: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+  imageUrl: { type: DataTypes.TEXT, allowNull: false },
   author: { type: DataTypes.STRING(254), allowNull: false },
+  userId: { type: DataTypes.INTEGER, allowNull: true },
   createdAt: DataTypes.DATE,
   updatedAt: DataTypes.DATE,
 }, {

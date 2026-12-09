@@ -13,6 +13,30 @@ export type Quote = {
   author: { id: number; name: string; avatar: string | null }
 }
 
+export type Post = {
+  id: number
+  title: string
+  excerpt: string
+  content: string
+  imageUrl: string
+  author: string
+  authorId: number | null
+  score: number
+  myVote: number
+  canEdit: boolean
+  editableUntil: string | null
+  createdAt: string
+}
+
+export type PublicProfile = {
+  id: number
+  name: string
+  avatar: string | null
+  createdAt: string
+  posts: { id: number; title: string; excerpt: string; createdAt: string; canEdit: boolean }[]
+  quotes: Quote[]
+}
+
 // Żądanie do API z tokenem; błąd serwera zamienia na wyjątek z czytelnym komunikatem
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const token = localStorage.getItem('authToken')
@@ -43,4 +67,17 @@ export function errorMessage(error: unknown) {
 // Nazwa widoczna dla właściciela konta (nigdy w publicznych listach)
 export function ownName(profile: Profile) {
   return profile.displayName ?? profile.email.split('@')[0]
+}
+
+// Wysyła plik (obrazek, GIF, film) na serwer i zwraca jego adres
+export async function uploadFile(file: File): Promise<string> {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch('/api/uploads', {
+    method: 'POST',
+    headers: { 'Content-Type': file.type, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: file,
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(data?.error ?? 'Nie udało się wysłać pliku')
+  return data.url as string
 }
