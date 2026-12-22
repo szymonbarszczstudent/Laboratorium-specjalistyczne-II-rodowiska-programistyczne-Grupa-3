@@ -105,43 +105,89 @@ export function AdminPage() {
   }
 
   return (
-    <section className="settings-page">
-      <h1>Panel administratora</h1>
+    <section className="admin-page">
+      <header className="admin-header">
+        <p className="admin-kicker">Zarządzanie</p>
+        <h1>Panel administratora</h1>
+        <p>Przeglądaj konta i wpisy oraz zarządzaj ich zawartością.</p>
+      </header>
       {error && <p className="form-message form-error">{error}</p>}
       {message && <p className="form-message form-success">{message}</p>}
 
-      <h2>Użytkownicy</h2>
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>
-            {user.displayName || user.email} — {user.role === 'admin' ? 'administrator' : 'użytkownik'}
-            {user.role !== 'admin' && (
-              <button type="button" onClick={() => void deleteUser(user.id)}>Usuń użytkownika</button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <button type="button" onClick={deleteUsers}>Usuń wszystkich użytkowników</button>
+      <div className="admin-grid">
+        <section className="admin-card admin-users">
+          <div className="admin-card-heading">
+            <div>
+              <p className="admin-section-kicker">Konta</p>
+              <h2>Użytkownicy</h2>
+            </div>
+            <span className="admin-count">{users.length}</span>
+          </div>
+          <ul className="admin-list">
+            {users.map((user) => (
+              <li className="admin-list-item" key={user.id}>
+                <div className="admin-item-copy">
+                  <strong>{user.displayName || user.email}</strong>
+                  <span>{user.email}</span>
+                </div>
+                <span className={`admin-role ${user.role === 'admin' ? 'admin-role-primary' : ''}`}>
+                  {user.role === 'admin' ? 'Administrator' : 'Użytkownik'}
+                </span>
+                {user.role !== 'admin' && (
+                  <button className="admin-action admin-action-danger" type="button" onClick={() => void deleteUser(user.id)}>
+                    Usuń
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button className="admin-action admin-action-danger admin-action-wide" type="button" onClick={deleteUsers}>
+            Usuń wszystkich użytkowników
+          </button>
+        </section>
 
-      <h2>Wpisy</h2>
-      <ul>
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            {entry.title}
-            <button type="button" onClick={() => void deleteEntry(entry.id)}>Usuń wpis</button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" onClick={deleteEntries}>Usuń wszystkie wpisy i cytaty</button>
+        <section className="admin-card admin-entries">
+          <div className="admin-card-heading">
+            <div>
+              <p className="admin-section-kicker">Treści</p>
+              <h2>Wpisy</h2>
+            </div>
+            <span className="admin-count">{entries.length}</span>
+          </div>
+          <ul className="admin-list">
+            {entries.map((entry) => (
+              <li className="admin-list-item" key={entry.id}>
+                <div className="admin-item-copy">
+                  <strong>{entry.title}</strong>
+                  <span>Wpis #{entry.id}</span>
+                </div>
+                <button className="admin-action admin-action-danger" type="button" onClick={() => void deleteEntry(entry.id)}>
+                  Usuń
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="admin-action admin-action-danger admin-action-wide" type="button" onClick={deleteEntries}>
+            Usuń wszystkie wpisy i cytaty
+          </button>
+        </section>
 
-      <h2>Utwórz administratora</h2>
-      <form onSubmit={createAdmin}>
-        <label htmlFor="admin-name">Nazwa</label>
-        <input id="admin-name" value={name} onChange={(event) => setName(event.target.value)} required />
-        <label htmlFor="admin-password">Hasło</label>
-        <input id="admin-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-        <button type="submit">Utwórz administratora</button>
-      </form>
+        <section className="admin-card admin-create">
+          <div className="admin-card-heading">
+            <div>
+              <p className="admin-section-kicker">Uprawnienia</p>
+              <h2>Utwórz administratora</h2>
+            </div>
+          </div>
+          <form className="admin-create-form" onSubmit={createAdmin}>
+            <label htmlFor="admin-name">Nazwa</label>
+            <input id="admin-name" value={name} onChange={(event) => setName(event.target.value)} required />
+            <label htmlFor="admin-password">Hasło</label>
+            <input id="admin-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <button className="admin-action admin-action-primary" type="submit">Utwórz administratora</button>
+          </form>
+        </section>
+      </div>
     </section>
   )
 }
