@@ -4,6 +4,7 @@ import { postsRouter } from "./posts.routes";
 import { quotesRouter } from "./quotes.routes";
 import { uploadsRouter } from "./uploads.routes";
 import { usersRouter } from "./users.routes";
+import { adminRouter } from "./admin.routes";
 import { sequelize } from "./db";
 
 export const app = express();
@@ -22,6 +23,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/posts", postsRouter);
 app.use("/api/quotes", quotesRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/admin", adminRouter);
 app.use("/api/uploads", uploadsRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

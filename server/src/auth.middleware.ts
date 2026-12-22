@@ -43,6 +43,16 @@ export function toProfile(user: User) {
     email: user.email,
     displayName: user.displayName ?? null,
     avatar: user.avatar ?? null,
+    role: user.role,
     createdAt: user.createdAt,
   };
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  const user: User | undefined = res.locals.user;
+  if (!user || user.role !== "admin") {
+    res.sendStatus(403);
+    return;
+  }
+  next();
 }

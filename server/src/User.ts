@@ -14,6 +14,7 @@ export class User extends Model<
   declare resetTokenExpiresAt: Date | null;
   declare displayName: CreationOptional<string | null>;
   declare avatar: CreationOptional<string | null>;
+  declare role: CreationOptional<"user" | "admin">;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -26,6 +27,7 @@ User.init({
   resetTokenExpiresAt: { type: DataTypes.DATE, allowNull: true },
   displayName: { type: DataTypes.STRING(40), allowNull: true },
   avatar: { type: DataTypes.TEXT, allowNull: true },
+  role: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "user" },
   createdAt: DataTypes.DATE,
   updatedAt: DataTypes.DATE,
 }, {

@@ -8,6 +8,17 @@ import { User } from "./User";
 
 export const postsRouter = Router();
 
+export const POST_CATEGORIES = ["Życie", "Podróże", "Design", "Kuchnia", "Technologia", "Inne"] as const;
+
+function postTags(post: Post): string[] {
+  try {
+    const value = JSON.parse(post.tags);
+    return Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 // Parsuje datę z zapytania; zły format = brak filtra
 function parseDate(value: unknown): Date | null {
   if (typeof value !== "string") return null;
@@ -17,7 +28,8 @@ function parseDate(value: unknown): Date | null {
 
 const EDIT_WINDOW_MS = 24 * 3_600_000;
 const editDeadline = (post: Post) => new Date(post.createdAt.getTime() + EDIT_WINDOW_MS);
-export const canModify = (post: Post, user: User) => post.userId === user.id && Date.now() < editDeadline(post).getTime();
+export const canModify = (post: Post, user: User) =>
+  user.role === "admin" || (post.userId === user.id && Date.now() < editDeadline(post).getTime());
 
 // Dokleja do wpisów ocenę, ocenę oglądającego oraz aktualnego autora z konta
 async function serializePosts(found: Post[], viewer: User | undefined) {
@@ -35,25 +47,33 @@ async function serializePosts(found: Post[], viewer: User | undefined) {
     const owner = post.userId == null ? undefined : users.get(post.userId);
     return {
       ...post.toJSON(),
+      tags: postTags(post),
       userId: undefined,
       authorId: owner?.id ?? null,
       score: score.get(post.id) ?? 0,
       myVote: myVote.get(post.id) ?? 0,
       canEdit: viewer ? canModify(post, viewer) : false,
-      editableUntil: viewer && post.userId === viewer.id ? editDeadline(post) : null,
+      editableUntil: viewer && viewer.role !== "admin" && post.userId === viewer.id ? editDeadline(post) : null,
       author: owner ? (owner.displayName ?? `Użytkownik #${owner.id}`) : post.author,
     };
   });
 }
 
-// GET /api/posts?sort=date|author|best&from=<data>&to=<data>
+// GET /api/posts?sort=date|author|best|category|tag&from=<data>&to=<data>&category=<...>&tag=<...>
 postsRouter.get("/", optionalAuth, async (req, res) => {
-  const sort = req.query.sort === "author" || req.query.sort === "best" ? req.query.sort : "date";
+  const sort = ["author", "best", "category", "tag"].includes(String(req.query.sort))
+    ? String(req.query.sort) as "author" | "best" | "category" | "tag"
+    : "date";
   const from = parseDate(req.query.from);
   const to = parseDate(req.query.to);
+  const category = typeof req.query.category === "string" ? req.query.category : "";
+  const tag = typeof req.query.tag === "string" ? req.query.tag : "";
 
   const found = (await Post.findAll()).filter((post) =>
-    (!from || post.createdAt >= from) && (!to || post.createdAt <= to));
+    (!from || post.createdAt >= from)
+    && (!to || post.createdAt <= to)
+    && (!category || post.category === category)
+    && (!tag || postTags(post).some((item) => item.toLowerCase() === tag.toLowerCase())));
   const posts = await serializePosts(found, res.locals.user);
 
   posts.sort((first, second) => {
@@ -62,6 +82,14 @@ postsRouter.get("/", optionalAuth, async (req, res) => {
     }
     if (sort === "author") {
       return first.author.localeCompare(second.author, "pl")
+        || second.createdAt.getTime() - first.createdAt.getTime();
+    }
+    if (sort === "category") {
+      return first.category.localeCompare(second.category, "pl")
+        || second.createdAt.getTime() - first.createdAt.getTime();
+    }
+    if (sort === "tag") {
+      return (first.tags[0] ?? "").localeCompare(second.tags[0] ?? "", "pl")
         || second.createdAt.getTime() - first.createdAt.getTime();
     }
 
@@ -86,6 +114,9 @@ const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const postSchema = z.object({
   title: z.string().trim().min(3, "Tytuł musi mieć od 3 do 160 znaków").max(160, "Tytuł musi mieć od 3 do 160 znaków"),
   excerpt: z.string().trim().max(200, "Opis może mieć maksymalnie 200 znaków"),
+  category: z.enum(POST_CATEGORIES, { error: "Wybierz kategorię" }),
+  tags: z.array(z.string().trim().min(1, "Tag nie może być pusty").max(40, "Tag może mieć maksymalnie 40 znaków"))
+    .min(1, "Podaj co najmniej jeden tag").max(10, "Można podać maksymalnie 10 tagów"),
   content: z.string().trim().min(1, "Treść nie może być pusta").max(100_000, "Treść jest za długa")
     .refine((value) => countWords(value) <= MAX_CONTENT_WORDS, `Treść może mieć maksymalnie ${MAX_CONTENT_WORDS} słów`),
   // Adres http(s) albo obrazek wybrany z komputera (zakodowany w base64)
@@ -110,6 +141,8 @@ postsRouter.post("/", requireAuth, async (req, res) => {
     content: input.data.content,
     imageUrl: input.data.imageUrl ?? "",
     author: user.displayName ?? `Użytkownik #${user.id}`,
+    category: input.data.category,
+    tags: JSON.stringify(input.data.tags),
     userId: user.id,
   });
   res.status(201).json(post);
@@ -121,8 +154,10 @@ async function loadOwnPost(req: Request, res: Response): Promise<Post | null> {
   const post = Number.isSafeInteger(id) ? await Post.findByPk(id) : null;
   const user: User = res.locals.user;
   if (!post) { res.status(404).json({ error: "Nie znaleziono wpisu" }); return null; }
-  if (post.userId !== user.id) { res.status(403).json({ error: "Możesz zmieniać tylko własne wpisy" }); return null; }
-  if (!canModify(post, user)) { res.status(403).json({ error: "Minęło 24 godziny od publikacji — wpisu nie można już zmienić" }); return null; }
+  if (!canModify(post, user)) {
+    res.status(403).json({ error: "Możesz zmieniać tylko własne wpisy w ciągu 24 godzin albo jako administrator" });
+    return null;
+  }
   return post;
 }
 
@@ -138,6 +173,8 @@ postsRouter.put("/:id", requireAuth, async (req, res) => {
     excerpt: input.data.excerpt,
     content: input.data.content,
     imageUrl: input.data.imageUrl ?? "",
+    category: input.data.category,
+    tags: JSON.stringify(input.data.tags),
   });
   res.json((await serializePosts([post], res.locals.user))[0]);
 });

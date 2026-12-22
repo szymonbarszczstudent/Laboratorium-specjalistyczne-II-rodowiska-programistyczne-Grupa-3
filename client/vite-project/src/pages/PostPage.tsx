@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, errorMessage } from '../api'
 import type { Post } from '../api'
+import type { Profile } from '../api'
 import { PostContent } from '../components/PostContent'
 import { VoteBox } from '../components/VoteBox'
 
-type PostPageProps = { isLoggedIn: boolean; onRequireLogin: () => void }
+type PostPageProps = { isLoggedIn: boolean; currentUser: Profile | null; onRequireLogin: () => void }
 
 // Pełny widok jednego wpisu (np. z listy wpisów na profilu autora)
-export function PostPage({ isLoggedIn, onRequireLogin }: PostPageProps) {
+export function PostPage({ isLoggedIn, currentUser, onRequireLogin }: PostPageProps) {
   const { id } = useParams()
   const [post, setPost] = useState<Post | null>(null)
   const [error, setError] = useState('')
@@ -62,13 +63,19 @@ export function PostPage({ isLoggedIn, onRequireLogin }: PostPageProps) {
                 : <span className="post-author">{post.author}</span>}
               <time dateTime={post.createdAt}>opublikowano: {new Date(post.createdAt).toLocaleDateString('pl-PL')}</time>
             </p>
-            {post.canEdit && post.editableUntil && (
+            <div className="post-taxonomy post-taxonomy-page">
+              <span className="category-badge">{post.category}</span>
+              {post.tags.map((tag) => <span className="tag-badge" key={tag}>#{tag}</span>)}
+            </div>
+            {post.canEdit && (
               <div className="post-owner-tools">
                 <Link className="nav-button nav-button-light" to={`/wpis/${post.id}/edytuj`}>Edytuj</Link>
                 <button className="nav-button nav-button-light" type="button" onClick={remove}>Usuń</button>
-                <span className="char-count">
-                  Możesz zmieniać wpis do {new Date(post.editableUntil).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })}
-                </span>
+                {currentUser?.role !== 'admin' && post.editableUntil && (
+                  <span className="char-count">
+                    Możesz zmieniać wpis do {new Date(post.editableUntil).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })}
+                  </span>
+                )}
               </div>
             )}
             {post.imageUrl && <img className="post-media" src={post.imageUrl} alt="" />}

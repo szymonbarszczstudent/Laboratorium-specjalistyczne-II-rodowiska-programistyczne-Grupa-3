@@ -6,6 +6,8 @@ import "./Quote";
 import "./PostVote";
 import { addMissingPostColumns, addMissingUserColumns } from "./migrate";
 import { Post } from "./Post";
+import { User } from "./User";
+import { hashPassword } from "./security";
 
 async function main() {
   if (config.jwtSecret.length < 32) {
@@ -16,6 +18,20 @@ async function main() {
   await sequelize.sync();
   await addMissingUserColumns();
   await addMissingPostColumns();
+
+  const admin = await User.findOne({ where: { displayName: "Administrator" } });
+  if (!admin) {
+    await User.create({
+      email: "administrator@local.invalid",
+      passwordHash: await hashPassword("adminadmin"),
+      displayName: "Administrator",
+      role: "admin",
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+    });
+  } else if (admin.role !== "admin") {
+    await admin.update({ role: "admin" });
+  }
 
   if (await Post.count() === 0) {
     await Post.bulkCreate([
@@ -56,6 +72,8 @@ async function main() {
         author: "Julia Wójcik",
       },
     ]);
+    await sequelize.query(`UPDATE posts SET category = 'Inne' WHERE category IS NULL OR TRIM(category) = ''`);
+    await sequelize.query(`UPDATE posts SET tags = '["Bez tagu"]' WHERE tags IS NULL OR TRIM(tags) = '' OR tags = '[]'`);
   }
 
   app.listen(config.port, "127.0.0.1", () => {

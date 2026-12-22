@@ -17,6 +17,8 @@ export class Post extends Model<
   declare content: CreationOptional<string>;
   declare imageUrl: string;
   declare author: string;
+  declare category: CreationOptional<string>;
+  declare tags: CreationOptional<string>;
   declare userId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -29,6 +31,8 @@ Post.init({
   content: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
   imageUrl: { type: DataTypes.TEXT, allowNull: false },
   author: { type: DataTypes.STRING(254), allowNull: false },
+  category: { type: DataTypes.STRING(40), allowNull: false, defaultValue: "Inne" },
+  tags: { type: DataTypes.TEXT, allowNull: false, defaultValue: "[]" },
   userId: { type: DataTypes.INTEGER, allowNull: true },
   createdAt: DataTypes.DATE,
   updatedAt: DataTypes.DATE,

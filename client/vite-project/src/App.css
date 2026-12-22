@@ -306,6 +306,24 @@ body:has(.modal[open]) {
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.register-form select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dcdeea;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #252738;
+  font: inherit;
+  font-size: 14px;
+}
+
+.register-form select:focus {
+  border-color: #8171df;
+  box-shadow: 0 0 0 4px rgba(103, 87, 220, 0.11);
+}
+
 .register-form input::placeholder {
   color: #adb0bd;
 }
@@ -978,6 +996,11 @@ a.text-button:hover {
 }
 
 .char-count-over { color: #ff6b6b; font-weight: 600; }
+.post-taxonomy { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.post-taxonomy-page { margin: 8px 0 14px; }
+.category-badge, .tag-badge { display: inline-block; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 4px 8px; }
+.category-badge { background: #6757dc; color: #fff; }
+.tag-badge { background: #eeeefa; color: #4d4f63; }
 .image-picker { display: flex; align-items: center; gap: 12px; }
 .image-preview { max-width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; }
 .post-card-expanded { grid-column: 1 / -1; }

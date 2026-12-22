@@ -5,7 +5,7 @@ import type { Post, Quote } from '../api'
 import { VoteBox } from './VoteBox'
 import { QuoteList } from './QuoteList'
 
-type Sort = 'date' | 'author' | 'best'
+type Sort = 'date' | 'author' | 'best' | 'category' | 'tag'
 type Period = 'all' | '12' | '24' | '48' | '168' | 'custom'
 
 const HOUR = 3_600_000
@@ -18,6 +18,8 @@ export function HomePage({ isLoggedIn, onRequireLogin }: { isLoggedIn: boolean; 
   const [period, setPeriod] = useState<Period>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [tagFilter, setTagFilter] = useState('')
   const navigate = useNavigate()
   const [quotes, setQuotes] = useState<Quote[]>([])
 
@@ -39,6 +41,8 @@ export function HomePage({ isLoggedIn, onRequireLogin }: { isLoggedIn: boolean; 
 
       try {
         const params = new URLSearchParams({ sort })
+        if (categoryFilter) params.set('category', categoryFilter)
+        if (tagFilter) params.set('tag', tagFilter)
         if (period === 'custom') {
           if (dateFrom) params.set('from', new Date(`${dateFrom}T00:00:00`).toISOString())
           if (dateTo) params.set('to', new Date(`${dateTo}T23:59:59.999`).toISOString())
@@ -58,7 +62,10 @@ export function HomePage({ isLoggedIn, onRequireLogin }: { isLoggedIn: boolean; 
 
     loadPosts()
     return () => { active = false }
-  }, [sort, period, dateFrom, dateTo, isLoggedIn])
+  }, [sort, period, dateFrom, dateTo, categoryFilter, tagFilter, isLoggedIn])
+
+  const categories = [...new Set(posts.map((post) => post.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'))
+  const tags = [...new Set(posts.flatMap((post) => post.tags))].sort((a, b) => a.localeCompare(b, 'pl'))
 
   async function vote(post: Post, value: 1 | -1) {
     if (!isLoggedIn) { onRequireLogin(); return }
@@ -90,6 +97,22 @@ export function HomePage({ isLoggedIn, onRequireLogin }: { isLoggedIn: boolean; 
               <option value="date">Według daty</option>
               <option value="best">Najlepsze</option>
               <option value="author">Według autora</option>
+              <option value="category">Według kategorii</option>
+              <option value="tag">Według tagów</option>
+            </select>
+          </label>
+          <label className="sort-control">
+            <span>Kategoria:</span>
+            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+              <option value="">Wszystkie</option>
+              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
+          </label>
+          <label className="sort-control">
+            <span>Tag:</span>
+            <select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
+              <option value="">Wszystkie</option>
+              {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
             </select>
           </label>
           <label className="sort-control">
@@ -138,6 +161,10 @@ export function HomePage({ isLoggedIn, onRequireLogin }: { isLoggedIn: boolean; 
                       </Link>
                     </h3>
                     {post.excerpt && <p className="post-excerpt">{post.excerpt}</p>}
+                    <div className="post-taxonomy">
+                      <span className="category-badge">{post.category}</span>
+                      {post.tags.map((tag) => <span className="tag-badge" key={tag}>#{tag}</span>)}
+                    </div>
                     <p className="post-meta">
                       {post.authorId != null ? (
                         <Link className="post-author post-author-link" to={`/uzytkownik/${post.authorId}`}

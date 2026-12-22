@@ -18,7 +18,7 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email: emailSchema,
+  email: z.string().trim().min(1),
   password: z.string(),
 });
 
@@ -57,7 +57,12 @@ export async function loginUser(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const user = await User.findOne({ where: { email: input.data.email } });
+  const identifier = input.data.email.toLowerCase();
+  const candidates = await User.findAll();
+  const user = candidates.find((candidate) =>
+    candidate.email.toLowerCase() === identifier ||
+    (candidate.displayName?.toLowerCase() ?? "") === identifier
+  );
 
   if (!user || !(await verifyPassword(input.data.password, user.passwordHash))) {
     res.status(401).json({ error: "Nieprawidłowy email lub hasło" });
@@ -70,5 +75,5 @@ export async function loginUser(req: Request, res: Response): Promise<void> {
     { algorithm: "HS256", expiresIn: "1h" },
   );
 
-  res.json({ token, user: { id: user.id, email: user.email } });
+  res.json({ token, user: { id: user.id, email: user.email, role: user.role } });
 }
