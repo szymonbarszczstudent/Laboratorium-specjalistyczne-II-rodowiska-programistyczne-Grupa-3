@@ -31,7 +31,10 @@ export function Header({ isLoggedIn, user, onOpenLogin, onOpenRegister, onLogout
         )}
         <ThemeToggle />
         {isLoggedIn ? (
-          <button className="nav-button nav-button-light" type="button" onClick={onLogout}>Wyloguj</button>
+          <>
+            {user?.role === 'admin' && <Link className="nav-button nav-button-light" to="/admin">Panel admina</Link>}
+            <button className="nav-button nav-button-light" type="button" onClick={onLogout}>Wyloguj</button>
+          </>
         ) : (
           <>
             <button className="nav-button nav-button-light" type="button" onClick={onOpenLogin}>Zaloguj</button>

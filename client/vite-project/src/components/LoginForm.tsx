@@ -58,13 +58,13 @@ export function LoginForm({ onSwitchToRegister, onLoginSuccess }: LoginFormProps
       </header>
 
       <form className="register-form" onSubmit={handleSubmit}>
-        <label htmlFor="login-email">Adres e-mail</label>
+        <label htmlFor="login-email">Adres e-mail lub nazwa</label>
         <input
           id="login-email"
           name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="jan.kowalski@example.com"
+          type="text"
+          autoComplete="username"
+          placeholder="jan.kowalski@example.com lub Administrator"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required

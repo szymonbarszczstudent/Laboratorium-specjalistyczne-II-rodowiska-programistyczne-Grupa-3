@@ -3,6 +3,7 @@ export type Profile = {
   email: string
   displayName: string | null
   avatar: string | null
+  role: 'user' | 'admin'
   createdAt: string
 }
 
@@ -21,6 +22,8 @@ export type Post = {
   imageUrl: string
   author: string
   authorId: number | null
+  category: string
+  tags: string[]
   score: number
   myVote: number
   canEdit: boolean

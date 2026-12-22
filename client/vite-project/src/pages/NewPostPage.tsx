@@ -9,12 +9,15 @@ import { resizeImageToFit } from '../resizeImage'
 
 const MAX_WORDS = 2000
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length
+const CATEGORIES = ['Życie', 'Podróże', 'Design', 'Kuchnia', 'Technologia', 'Inne']
 
 export function NewPostPage() {
   const [title, setTitle] = useState('')
   const [excerpt, setExcerpt] = useState('')
   const [content, setContent] = useState('')
   const [imageUrl, setImageUrl] = useState('')
+  const [category, setCategory] = useState('')
+  const [tagsInput, setTagsInput] = useState('')
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -36,6 +39,8 @@ export function NewPostPage() {
         setExcerpt(post.excerpt)
         setContent(post.content)
         setImageUrl(post.imageUrl)
+        setCategory(post.category)
+        setTagsInput(post.tags.join(', '))
         if (post.imageUrl.startsWith('data:')) setFileName('zapisana miniaturka')
         setLoaded(true)
       })
@@ -93,13 +98,16 @@ export function NewPostPage() {
     event.preventDefault()
     setError('')
     if (tooLong) { setError(`Treść może mieć maksymalnie ${MAX_WORDS} słów`); return }
+    const tags = [...new Set(tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean))]
+    if (!category) { setError('Wybierz kategorię.'); return }
+    if (tags.length === 0) { setError('Podaj co najmniej jeden tag.'); return }
     setSaving(true)
     try {
       if (editing) {
-        await api(`/posts/${id}`, 'PUT', { title, excerpt, content, imageUrl })
+        await api(`/posts/${id}`, 'PUT', { title, excerpt, content, imageUrl, category, tags })
         navigate(`/wpis/${id}`)
       } else {
-        await api('/posts', 'POST', { title, excerpt, content, imageUrl })
+        await api('/posts', 'POST', { title, excerpt, content, imageUrl, category, tags })
         navigate('/')
       }
     } catch (requestError) {
@@ -124,6 +132,17 @@ export function NewPostPage() {
           <textarea id="post-excerpt" maxLength={200} rows={3}
             value={excerpt} onChange={(event) => setExcerpt(event.target.value)} />
           <span className="char-count">{excerpt.length}/200</span>
+
+          <label htmlFor="post-category">Kategoria (wymagane)</label>
+          <select id="post-category" required value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">Wybierz kategorię</option>
+            {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+
+          <label htmlFor="post-tags">Tagi (wymagane, oddziel przecinkami)</label>
+          <input id="post-tags" required value={tagsInput}
+            placeholder="np. ogród, inspiracje"
+            onChange={(event) => setTagsInput(event.target.value)} />
 
           <label htmlFor="post-content">Treść (do {MAX_WORDS} słów)</label>
           <textarea id="post-content" ref={contentRef} required rows={14}
